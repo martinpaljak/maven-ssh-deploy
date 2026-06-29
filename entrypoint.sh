@@ -199,7 +199,8 @@ rsync -rptm --no-links --no-devices --no-specials -e "${SSH_CMD}" \
 
 echo "Deploying locally..."
 export CI=false
-./mvnw --no-transfer-progress -B -DskipTests deploy -DaltDeploymentRepository=ephemeral::file://"${STAGING}"
+read -ra EXTRA_ARGS <<< "${INPUT_ARGS:-}"
+./mvnw --no-transfer-progress -B -DskipTests ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} deploy -DaltDeploymentRepository=ephemeral::file://"${STAGING}"
 
 echo "Syncing to remote..."
 rsync -rpt --no-links --no-devices --no-specials -e "${SSH_CMD}" -- "${STAGING}/" "${SSH_USER}@${SSH_HOST}:${REPO_PATH}/"

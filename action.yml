@@ -33,6 +33,10 @@ inputs:
     description: 'Skip tag signature verification (not recommended)'
     required: false
     default: 'false'
+  args:
+    description: 'Extra arguments for the Maven deploy invocation (e.g. -pl !:my-cli to skip a module)'
+    required: false
+    default: ''
 runs:
   using: 'composite'
   steps:
@@ -47,4 +51,5 @@ runs:
         INPUT_SNAPSHOTS: ${{ inputs.snapshots }}
         INPUT_PULL: ${{ inputs.pull }}
         INPUT_UNSIGNED: ${{ inputs.unsigned }}
+        INPUT_ARGS: ${{ inputs.args }}
         GITHUB_TOKEN: ${{ github.token }}
