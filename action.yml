@@ -1,42 +1,55 @@
 name: 'Maven SSH Deploy'
-description: 'Deploy Maven artifacts via SSH and rsync'
+description: 'Prepare a runner to publish Maven artifacts over ssh to an m2ssh server'
 author: 'Martin Paljak'
 branding:
   icon: 'upload-cloud'
   color: 'blue'
 inputs:
-  user:
-    description: 'SSH user for deployment (can be user@host:port)'
-    required: true
   key:
-    description: 'SSH private key for authentication'
+    description: 'SSH private key, loaded into an agent and never written to disk'
     required: true
   host:
-    description: 'SSH host for deployment (can include port as host:port)'
-    required: false
-  host_fp:
-    description: 'SSH host fingerprint for verification (e.g. SHA256:...)'
+    description: 'SSH host whose key gets pinned (can include a port as host:port)'
     required: true
-  path:
-    description: 'Remote repository path (defaults to . / directory in authorized_keys)'
+  fingerprint:
+    description: 'SSH host fingerprint of the server (SHA256:...)'
+    required: true
+  repository:
+    description: 'https url to add as a plugin repository in settings.xml, for a project that declares the extension in .mvn/extensions.xml'
     required: false
-    default: '.'
-  snapshots:
-    description: 'Remote path for non-tag builds (branches, PRs). Defaults to SNAPSHOTS'
+  signers:
+    description: 'Optional path to an OpenSSH allowed signers file, read from the default branch as it stood before the pushed ref'
     required: false
-    default: 'SNAPSHOTS'
   pull:
     description: 'Allow running on pull requests (disabled by default for security)'
     required: false
     default: 'false'
   unsigned:
-    description: 'Skip tag signature verification (not recommended)'
+    description: 'Skip signature verification of the tag or commit being built (not recommended)'
     required: false
     default: 'false'
-  args:
-    description: 'Extra arguments for the Maven deploy invocation (e.g. -pl !:my-cli to skip a module)'
+  # Removed in v2, and declared here only so that using one fails the workflow instead of
+  # being dropped with a warning nobody reads. GitHub does not fail on undeclared inputs.
+  host_fp:
+    description: 'Renamed in v2: now fingerprint'
     required: false
-    default: ''
+    deprecationMessage: 'Renamed in v2: use fingerprint'
+  user:
+    description: 'Removed in v2: the pom names the user, this action only pins the host'
+    required: false
+    deprecationMessage: 'Removed in v2: set host instead, the m2ssh:// url in your pom names the user'
+  path:
+    description: 'Removed in v2: the server decides where a key may write'
+    required: false
+    deprecationMessage: 'Removed in v2: the forced command in authorized_keys decides the path'
+  snapshots:
+    description: 'Removed in v2: the server decides where a key may write'
+    required: false
+    deprecationMessage: 'Removed in v2: the forced command in authorized_keys decides the path'
+  args:
+    description: 'Removed in v2: the workflow runs its own deploy'
+    required: false
+    deprecationMessage: 'Removed in v2: pass arguments to your own deploy step instead'
 runs:
   using: 'composite'
   steps:
@@ -46,10 +59,15 @@ runs:
         INPUT_USER: ${{ inputs.user }}
         INPUT_KEY: ${{ inputs.key }}
         INPUT_HOST: ${{ inputs.host }}
+        INPUT_FINGERPRINT: ${{ inputs.fingerprint }}
         INPUT_HOST_FP: ${{ inputs.host_fp }}
-        INPUT_PATH: ${{ inputs.path }}
-        INPUT_SNAPSHOTS: ${{ inputs.snapshots }}
+        INPUT_REPOSITORY: ${{ inputs.repository }}
+        INPUT_SIGNERS: ${{ inputs.signers }}
         INPUT_PULL: ${{ inputs.pull }}
         INPUT_UNSIGNED: ${{ inputs.unsigned }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_SNAPSHOTS: ${{ inputs.snapshots }}
         INPUT_ARGS: ${{ inputs.args }}
+        GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         GITHUB_TOKEN: ${{ github.token }}

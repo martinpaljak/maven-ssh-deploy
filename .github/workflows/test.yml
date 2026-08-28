@@ -1,0 +1,21 @@
+name: Test
+
+on:
+  - push
+  - pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # settings.py runs under whatever python3 the runner already has, so the tests do too.
+      - name: settings.xml generator
+        run: python3 -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: entrypoint guards
+        run: bash tests/test-entrypoint.sh
